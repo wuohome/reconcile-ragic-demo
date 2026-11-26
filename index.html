@@ -96,12 +96,11 @@
   .shot .cap{font-size:11px;color:var(--sub);padding:4px 10px;border-top:1px solid #e3e6ea}
   .mini{display:inline-block;width:56px;height:30px;border:1px solid #c9ced6;border-radius:4px;background:linear-gradient(#00684a 0 7px,#fff 7px);vertical-align:middle;cursor:pointer;position:relative}
   .mini::after{content:"";position:absolute;left:5px;right:5px;top:14px;height:5px;background:#e9c46a;border-radius:2px}
-  .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
-  .modal.on{display:flex}
-  .modal .box{background:#fff;border-radius:10px;padding:14px;max-width:600px;width:100%}
-  .modal .box h3{margin:0 0 8px;font-size:16px}
-  .modal .box p{margin:8px 0 0;font-size:13px;color:var(--sub)}
-  .modal .box button{margin-top:10px}
+  .modal{border:0;border-radius:10px;padding:14px;max-width:600px;width:calc(100% - 32px)}
+  .modal::backdrop{background:rgba(0,0,0,.55)}
+  .modal h3{margin:0 0 8px;font-size:16px}
+  .modal p{margin:8px 0 0;font-size:13px;color:var(--sub)}
+  .modal button{margin-top:10px;border:0;border-radius:8px;padding:9px 16px;font-size:15px;cursor:pointer;min-height:40px}
   footer{max-width:1240px;margin:0 auto;padding:4px 16px 30px;color:var(--sub);font-size:13px}
 </style>
 </head>
@@ -158,12 +157,12 @@
   勾稽結果四種：<span class="tag ok">已確認</span> 對上唯一一張單、自動貼上；<span class="tag maybe">疑似</span> 對到好幾張或像是合併匯款，不自動動單、等人確認；<span class="tag wait">待認領</span> 錢到了但還沒有單，等單開了再補；<span class="tag none">查無入帳</span> 中信沒有這筆，只記一列。
 </footer>
 
-<div class="modal" id="modal"><div class="box">
-  <h3>對帳證明截圖</h3>
+<dialog class="modal" id="modal" closedby="any" aria-labelledby="modalTitle">
+  <h3 id="modalTitle">對帳證明截圖</h3>
   <div id="modalBody"></div>
   <p>只截那一列；餘額打馬賽克，同一天其他人的匯款不會出現在圖上。</p>
   <button class="reset" onclick="closeShot()">關閉</button>
-</div></div>
+</dialog>
 
 <script>
 const OLD_ROWS = [
@@ -283,7 +282,7 @@ const S = [
      chat:[['report','<b>珊珊打開「銀行入帳明細」→ 點「待認領」</b>只會列出還沒人認的錢：<div class="hl"><b>2 筆，共 21,600 元</b>· 3,600（末五碼 50277，租售戶頭）<br>· 18,000（末五碼 92406，裝潢戶頭）</div>']],
      filter:'wait'},
    ],
-   docsAfter:[{kind:'收款憑單 #R-1197',stamp:'已入帳',shotIdx:0,f:[['案名','蘆洲長安街套房'],['項目','服務費'],['金額','5,000'],['匯款後五碼','11834'],['入帳勾稽狀態','已入帳（自動）','chg'],['實際入帳日','2026/10/12','chg'],['對帳證明','SHOT','chg'],['對帳人','（空：早上自動抄進來，沒有人叫機器人查）','chg']]}],
+   docsAfter:[{kind:'收款憑單 #R-1197',stamp:'已入帳',shotData:{date:'2026/10/12',amt:'5,000',note:'蔡欣怡',acct:'004****11834'},f:[['案名','蘆洲長安街套房'],['項目','服務費'],['金額','5,000'],['匯款後五碼','11834'],['入帳勾稽狀態','已入帳（自動）','chg'],['實際入帳日','2026/10/12','chg'],['對帳證明','SHOT','chg'],['對帳人','（空：早上自動抄進來，沒有人叫機器人查）','chg']]}],
  },
 ];
 
@@ -298,9 +297,17 @@ function shotHTML(sh){
   <div class="cap">機器人查帳時同一次登入截下（示意圖）</div></div>`;
 }
 let shots = [];
-function openShot(i){ $('modalBody').innerHTML = shotHTML(shots[i] || S[cur].shot); $('modal').classList.add('on'); }
-function closeShot(){ $('modal').classList.remove('on'); }
-$('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeShot(); });
+function openShot(i){ $('modalBody').innerHTML = shotHTML(shots[i] || S[cur].shot); $('modal').showModal(); }
+function closeShot(){ $('modal').close(); }
+// Safari 還不支援 closedby：點對話框外面（背景）時自己關
+if (!('closedBy' in HTMLDialogElement.prototype)) {
+  $('modal').addEventListener('click', e => {
+    if (e.target !== $('modal')) return;
+    const r = $('modal').getBoundingClientRect();
+    if (r.top <= e.clientY && e.clientY <= r.bottom && r.left <= e.clientX && e.clientX <= r.right) return;
+    closeShot();
+  });
+}
 
 function rowHTML(r, fresh){
   const [cls, label] = RES[r.r];
@@ -313,7 +320,7 @@ function rowHTML(r, fresh){
 }
 function docHTML(d, mode){
   const rows = d.f.map(([k,v,flag]) => {
-    let val = v === 'SHOT' ? `<span class="mini" onclick="openShot(${d.shotIdx ?? -1})" title="點開看截圖"></span>` : (v ? esc(v) : '<span class="empty">（空）</span>');
+    let val = v === 'SHOT' ? `<span class="mini" onclick="openShot(${shots.push(d.shotData || S[cur].shot) - 1})" title="點開看截圖"></span>` : (v ? esc(v) : '<span class="empty">（空）</span>');
     return `<dt>${k}</dt><dd class="${flag||''}">${val}</dd>`;
   }).join('');
   const mark = d.stamp ? `<div class="stamp">${d.stamp}</div>` : (mode === 'untouched' ? `<div class="untouched">沒被動到</div>` : '');
@@ -322,7 +329,7 @@ function docHTML(d, mode){
 
 function render(){
   const s = S[cur];
-  $('tabs').innerHTML = S.map((x,i) => `<button class="${i===cur?'on':''}" onclick="pick(${i})">${x.tab}</button>`).join('');
+  $('tabs').innerHTML = S.map((x,i) => `<button class="${i===cur?'on':''}" aria-pressed="${i===cur}" onclick="pick(${i})">${x.tab}</button>`).join('');
   $('sTitle').textContent = s.title;
   $('sDesc').textContent = s.desc;
 
