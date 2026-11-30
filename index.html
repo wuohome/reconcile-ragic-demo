@@ -94,7 +94,8 @@
   .shot th{background:#e8efe9}
   .mosaic{display:inline-block;width:70px;height:14px;vertical-align:middle;background:repeating-linear-gradient(45deg,#9aa3ad 0 4px,#c8ced5 4px 8px);border-radius:2px}
   .shot .cap{font-size:11px;color:var(--sub);padding:4px 10px;border-top:1px solid #e3e6ea}
-  .mini{display:inline-block;width:56px;height:30px;border:1px solid #c9ced6;border-radius:4px;background:linear-gradient(#00684a 0 7px,#fff 7px);vertical-align:middle;cursor:pointer;position:relative}
+  .mini{display:inline-block;width:56px;height:30px;border:1px solid #c9ced6;border-radius:4px;background:linear-gradient(#00684a 0 7px,#fff 7px);vertical-align:middle;position:relative;padding:0}
+  button.mini{cursor:pointer}
   .mini::after{content:"";position:absolute;left:5px;right:5px;top:14px;height:5px;background:#e9c46a;border-radius:2px}
   .modal{border:0;border-radius:10px;padding:14px;max-width:600px;width:calc(100% - 32px)}
   .modal::backdrop{background:rgba(0,0,0,.55)}
@@ -320,7 +321,7 @@ function rowHTML(r, fresh){
 }
 function docHTML(d, mode){
   const rows = d.f.map(([k,v,flag]) => {
-    let val = v === 'SHOT' ? `<span class="mini" onclick="openShot(${shots.push(d.shotData || S[cur].shot) - 1})" title="點開看截圖"></span>` : (v ? esc(v) : '<span class="empty">（空）</span>');
+    let val = v === 'SHOT' ? `<button type="button" class="mini" onclick="openShot(${shots.push(d.shotData || S[cur].shot) - 1})" title="點開看截圖" aria-label="點開看對帳證明截圖"></button>` : (v ? esc(v) : '<span class="empty">（空）</span>');
     return `<dt>${k}</dt><dd class="${flag||''}">${val}</dd>`;
   }).join('');
   const mark = d.stamp ? `<div class="stamp">${d.stamp}</div>` : (mode === 'untouched' ? `<div class="untouched">沒被動到</div>` : '');
@@ -371,7 +372,7 @@ function render(){
   $('btnNext').disabled = step >= s.steps.length;
   $('btnNext').textContent = step >= s.steps.length ? '這個例子看完了，點上面換下一個' : '下一步 ▶';
 }
-function pick(i){ cur = i; step = 0; render(); }
+function pick(i){ cur = i; step = 0; render(); $('tabs').children[i].focus(); }  // 頁籤是重畫的，焦點要放回被選的那顆
 $('btnNext').onclick = () => { if (step < S[cur].steps.length){ step++; render(); } };
 $('btnReset').onclick = () => { step = 0; render(); };
 render();
