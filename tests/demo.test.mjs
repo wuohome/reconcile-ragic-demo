@@ -1,4 +1,4 @@
-// 示範頁測試：不連外、不需要安裝套件。執行：node --test tests/
+// 示範頁測試：不連外、不需要安裝套件。執行：node --test tests/demo.test.mjs（Node 22 不能只給資料夾 tests/）
 // 用最小的假 DOM 把 index.html 裡的 <script> 跑起來，檢查假資料與畫面邏輯。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,6 +15,8 @@ function load() {
     showModal() { this.open = true; }, close() { this.open = false; },
     classList: Object.assign(new Set(), { remove(c) { this.delete(c); } }), // 舊版用 classList 開關截圖視窗，也一起認
     addEventListener() {}, getBoundingClientRect() { return { top: 0, bottom: 0, left: 0, right: 0 }; },
+    // 頁籤是用 innerHTML 重畫的按鈕；pick() 會把焦點放回被選的那顆，這裡照按鈕數量給假的子元素並記下誰拿到焦點
+    get children() { return [...this.innerHTML.matchAll(/<button/g)].map((_, i) => ({ focus: () => { els.focused = `${id}:${i}`; } })); },
   });
   class HTMLDialogElement {}
   HTMLDialogElement.prototype.closedBy = 'any'; // 假裝瀏覽器支援 closedby，略過 Safari 補丁
@@ -135,6 +137,9 @@ test('② 截圖：每一步、每一列的「看截圖」都打開那一列自�
     assert.equal(run('step'), s.steps.length);
     assert.equal(els.btnNext.disabled, true);
   });
+  // 換例子後焦點要回到被選的那顆頁籤（Q154 鍵盤操作修正）
+  run('pick(2)');
+  assert.equal(els.focused, 'tabs:2');
   // ⑦ 篩選後只剩待認領，且單上的截圖仍是 #R-1197 那筆 5,000（Q043 修過的錯）
   run(`pick(${S.findIndex(s => s.key === 's7')})`);
   run('$("btnNext").onclick(); $("btnNext").onclick()');
