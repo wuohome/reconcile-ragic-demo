@@ -169,3 +169,27 @@ test('③ 外部文字：LINE 暱稱、註記等外來文字會被跳脫，不�
     assert.ok(!(els.chat.innerHTML + els.rows.innerHTML).includes(bad), `沒跳脫：${bad}`);
   }
 });
+
+test('③ 外部文字：銀行來的金額、帳號、日期與單號、單上欄位也會被跳脫', () => {
+  const { run, els } = load();
+  // 截圖上的交易日、金額、轉出帳號都是銀行來的資料
+  run(`shots = [{date:'<b>d</b>', amt:'<b>a</b>', acct:'<b>c</b>', note:''}]; openShot(0)`);
+  assert.ok(!/<b>[dac]<\/b>/.test(els.modalBody.innerHTML), '截圖欄位沒跳脫');
+  // 新表的查帳時間、金額、末五碼、入帳日、對應的單
+  run(`S[0].steps[1].row = {...S[0].steps[1].row, t:'<i>t</i>', m:'<i>m</i>', l5:'<i>l</i>', d:'<i>d</i>', doc:'<i>doc</i>'};
+       S[0].docsAfter[0] = {...S[0].docsAfter[0], kind:'<i>kind</i>', stamp:'<i>st</i>', f:[['<i>欄</i>','x']]};
+       pick(0); $('btnNext').onclick(); $('btnNext').onclick();`);
+  for (const bad of ['<i>t</i>', '<i>m</i>', '<i>l</i>', '<i>d</i>', '<i>doc</i>']) {
+    assert.ok(!els.rows.innerHTML.includes(bad), `新表沒跳脫：${bad}`);
+  }
+  for (const bad of ['<i>kind</i>', '<i>st</i>', '<i>欄</i>']) {
+    assert.ok(!els.docs.innerHTML.includes(bad), `單上沒跳脫：${bad}`);
+  }
+});
+
+test('④ 頭像：LINE 暱稱以表情符號開頭時，頭像取完整的第一個字，不會切壞成亂碼', () => {
+  const { run, els } = load();
+  run(`S[0].steps[0].chat = [['🏠阿凱','查帳 15000 48213']]; pick(0); $('btnNext').onclick();`);
+  const av = els.chat.innerHTML.match(/<div class="av"[^>]*>([^<]*)<\/div>/)[1];
+  assert.equal(av, '🏠');
+});

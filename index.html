@@ -294,7 +294,7 @@ const esc = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'
 function shotHTML(sh){
   return `<div class="shot"><div class="bk">中國信託 企業網路銀行｜存款交易明細</div>
   <table><thead><tr><th>交易日</th><th>摘要</th><th>存入</th><th>餘額</th><th>轉出帳號</th><th>註記</th></tr></thead>
-  <tbody><tr><td>${sh.date}</td><td>跨行轉入</td><td>${sh.amt}</td><td><span class="mosaic"></span></td><td>${sh.acct}</td><td>${esc(sh.note)}</td></tr></tbody></table>
+  <tbody><tr><td>${esc(sh.date)}</td><td>跨行轉入</td><td>${esc(sh.amt)}</td><td><span class="mosaic"></span></td><td>${esc(sh.acct)}</td><td>${esc(sh.note)}</td></tr></tbody></table>
   <div class="cap">機器人查帳時同一次登入截下（示意圖）</div></div>`;
 }
 let shots = [];
@@ -315,17 +315,17 @@ function rowHTML(r, fresh){
   let shot = '<span class="empty">—</span>';
   if (r.shot && fresh){ shots.push(r.shotData || S[cur].shot); shot = `<button class="shotbtn" onclick="openShot(${shots.length-1})">看截圖</button>`; }
   else if (r.shot) shot = `<span class="mini" title="舊紀錄的截圖"></span>`;
-  return `<tr class="${fresh?'fresh':'old'}"><td>${r.t}</td><td>${esc(r.c)}</td><td>${r.m}</td><td>${r.l5}</td><td>${r.d||'<span class="empty">—</span>'}</td>
+  return `<tr class="${fresh?'fresh':'old'}"><td>${esc(r.t)}</td><td>${esc(r.c)}</td><td>${esc(r.m)}</td><td>${esc(r.l5)}</td><td>${r.d?esc(r.d):'<span class="empty">—</span>'}</td>
   <td>${r.who?esc(r.who):'<span class="empty">（空）</span>'}</td><td>${shot}</td><td><span class="tag ${cls}">${label}</span></td>
-  <td>${r.doc||'<span class="empty">—</span>'}</td><td class="note">${esc(r.n)}</td></tr>`;
+  <td>${r.doc?esc(r.doc):'<span class="empty">—</span>'}</td><td class="note">${esc(r.n)}</td></tr>`;
 }
 function docHTML(d, mode){
   const rows = d.f.map(([k,v,flag]) => {
     let val = v === 'SHOT' ? `<button type="button" class="mini" onclick="openShot(${shots.push(d.shotData || S[cur].shot) - 1})" title="點開看截圖" aria-label="點開看對帳證明截圖"></button>` : (v ? esc(v) : '<span class="empty">（空）</span>');
-    return `<dt>${k}</dt><dd class="${flag||''}">${val}</dd>`;
+    return `<dt>${esc(k)}</dt><dd class="${flag||''}">${val}</dd>`;
   }).join('');
-  const mark = d.stamp ? `<div class="stamp">${d.stamp}</div>` : (mode === 'untouched' ? `<div class="untouched">沒被動到</div>` : '');
-  return `<div class="doc"><div class="h"><span>${d.kind}</span></div>${mark}<dl>${rows}</dl></div>`;
+  const mark = d.stamp ? `<div class="stamp">${esc(d.stamp)}</div>` : (mode === 'untouched' ? `<div class="untouched">沒被動到</div>` : '');
+  return `<div class="doc"><div class="h"><span>${esc(d.kind)}</span></div>${mark}<dl>${rows}</dl></div>`;
 }
 
 function render(){
@@ -351,7 +351,7 @@ function render(){
     if (who === 'sys') return `<div class="sys">${esc(text)}</div>`;
     if (who === 'report') return `<div class="report">${text}</div>`;
     if (who === 'bot') return `<div class="msg bot"><div class="av">查</div><div><div class="nm">查帳機器人</div><div class="bb">${esc(text)}</div></div></div>`;
-    return `<div class="msg"><div class="av" style="background:${COLORS[who]||'#888'}">${esc(who.slice(0,1))}</div><div><div class="nm">${esc(who)}</div><div class="bb">${esc(text)}</div></div></div>`;
+    return `<div class="msg"><div class="av" style="background:${COLORS[who]||'#888'}">${esc([...who][0] || '')}</div><div><div class="nm">${esc(who)}</div><div class="bb">${esc(text)}</div></div></div>`;
   }).join('') + (step === 0 ? '<div class="hint">按上面「下一步」開始</div>' : '');
 
   // 新表
